@@ -60,13 +60,13 @@ This is a portfolio demonstration with a working full-stack vertical slice:
 - `apps/mobile`: offline-first Flutter application targeting Android and web (SQLite local persistence, outbox replay, bilingual ES/EN copy, and light/dark Material 3 UI).
 - `services/api`: Go HTTP modular monolith backed by PostgreSQL migrations, rotating refresh sessions, deterministic centavo ledger, compensating reversals, idempotency keys, and simulated payment-request endpoints.
 - `docs`: product, architecture, CoDi, security, deployment, and delivery documentation.
-- `deploy`: deployment assets.
+- `docker-compose.yml` and `services/api/Dockerfile`: container image and local PostgreSQL orchestration.
 
 ## Portfolio scope and demo boundaries
 
 - The payment provider is a simulator. It creates a deep-link-shaped request only; it never initiates, verifies, or settles a real transfer.
 - A simulated settlement is a deliberate demo action. A production release must replace it with an authenticated, idempotent provider callback and reconciliation flow.
-- Payment requests require an authenticated payer and must match a participant's exact share of a recorded expense. They are not persisted payment instruments.
+- Payment requests require an authenticated creditor in a shared group, an `Idempotency-Key`, and an amount matching the debtor's exact outstanding bilateral balance. They store simulated collection state only, never bank credentials or payment instruments.
 - Release builds must be signed with `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, and `RELEASE_KEY_PASSWORD`. Those values are intentionally not committed.
 
 ## Local API
@@ -102,12 +102,14 @@ curl http://localhost:8080/healthz
 curl http://localhost:8080/api/v1/payment-providers
 ```
 
-Create a simulated request:
+Create a simulated request (requires a valid session token, an `Idempotency-Key`, and an outstanding bilateral receivable in a shared group):
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/payment-requests \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Idempotency-Key: demo-request-1" \
   -H "Content-Type: application/json" \
-  -d '{"group_id":"trip-2026","expense_id":"dinner-1","debtor_id":"user-2","amount_cents":40000,"currency":"MXN","description":"Dinner share"}'
+  -d '{"group_id":"<group_id>","debtor_id":"<debtor_member_id>","amount_cents":40000,"currency":"MXN","description":"Dinner balance"}'
 ```
 
 ## Local containers
@@ -167,4 +169,4 @@ On web, the app defaults to `http://localhost:8080`, rather than the Android-emu
 
 ## License
 
-No license has been selected yet. Add one before accepting external contributions.
+Source-available for personal, educational, and technical evaluation; commercial use and redistribution are reserved. See [LICENSE](LICENSE) for full terms.
