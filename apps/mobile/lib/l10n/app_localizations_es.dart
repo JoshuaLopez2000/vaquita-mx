@@ -1154,4 +1154,84 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewRequest => 'Ver solicitud';
+
+  @override
+  String get aiAssistantButton => 'Asistente IA';
+
+  @override
+  String get aiAssistantTitle => 'Registrar con asistente';
+
+  @override
+  String get aiAssistantSubtitle =>
+      'Escribe cómo fue el gasto o adjunta el ticket. Revisarás cada centavo antes de guardar.';
+
+  @override
+  String get aiAssistantInputLabel => 'Describe el gasto';
+
+  @override
+  String get aiAssistantInputHint =>
+      'Ej. Ayer gasté \$450 en tacos entre 4 personas, pero Luis no paga';
+
+  @override
+  String get aiAttachGallery => 'Galería';
+
+  @override
+  String get aiAttachCamera => 'Cámara';
+
+  @override
+  String get aiRemoveReceipt => 'Quitar imagen';
+
+  @override
+  String get aiAnalyzeButton => 'Analizar borrador';
+
+  @override
+  String get aiAnalyzingButton => 'Analizando…';
+
+  @override
+  String get aiEmptyInputError =>
+      'Escribe una descripción o adjunta una foto del ticket.';
+
+  @override
+  String get aiRequiresSignIn =>
+      'Inicia sesión para analizar gastos o tickets con IA. El registro manual sigue disponible.';
+
+  @override
+  String get aiRequiresInternet =>
+      'El asistente con IA requiere conexión a internet. Puedes agregar el gasto manualmente sin conexión.';
+
+  @override
+  String get aiReviewTitle => 'Revisar borrador sugerido';
+
+  @override
+  String get aiReviewBanner =>
+      'Verifica el monto, pagador y participantes antes de confirmar. Ningún cambio se guarda hasta que lo apruebes.';
+
+  @override
+  String get aiSimulatedBadge => 'Extractor demo simulado';
+
+  @override
+  String get aiConfirmSaveExpense => 'Confirmar y guardar gasto';
+
+  @override
+  String get aiSettlementReceiptError =>
+      'Ese comprobante parece una transferencia o liquidación, no un gasto grupal. Regístralo desde Saldos.';
+
+  @override
+  String get aiUnsupportedCurrencyError =>
+      'Solo se admiten gastos en pesos mexicanos (MXN).';
+
+  @override
+  String get aiUnparseableExpenseError =>
+      'No se pudo identificar un monto válido en MXN. Detalla el monto o adjunta una foto más clara.';
+
+  @override
+  String get aiRateLimitedError =>
+      'Demasiadas solicitudes seguidas al asistente. Espera un momento e inténtalo de nuevo.';
+
+  @override
+  String get aiUnavailableError =>
+      'El asistente no está disponible en este momento. Puedes capturar el gasto manualmente.';
+
+  @override
+  String get aiImageTooLargeError => 'La imagen supera el límite de 4 MB.';
 }

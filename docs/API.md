@@ -21,10 +21,18 @@ session token after registration or login as `Authorization: Bearer <token>`.
 | `POST` | `/groups/{groupID}/settlements/received` | Confirm a full or partial payment received by the authenticated creditor. |
 | `POST` | `/contacts` | Save the authenticated user's contacts. |
 | `GET` | `/groups/{groupID}/unpaid` | Load projected group balances. |
+| `GET` | `/status` | Load cross-group bilateral balances by contact. |
+| `POST` | `/assistant/expenses/parse` | Parse free text and/or an in-memory receipt image (JPEG/PNG/WebP, max 4 MiB) into a validated MXN centavo expense draft without mutating the database. |
 | `GET` | `/group-invitations` | List the authenticated user's pending invitations. |
 | `POST` | `/group-invitations/{groupID}/response` | Accept or decline the authenticated user's pending invitation. |
 | `POST` | `/payment-requests` | Create a durable **simulated** request for an exact share of an expense paid by the authenticated user. |
 | `POST` | `/payment-requests/{requestID}/simulate` | Confirm a simulator event as the debtor; this is not a real transfer. |
+
+Assistant drafts summarize several independent expenses from one message into a
+single combined total and return a `multiple_expenses_combined` ambiguity. When
+several members paid the full amount and no other participants are named, those
+payers become the draft participants. Drafts remain non-authoritative until the
+user confirms the expense.
 
 ## Idempotent commands
 
@@ -158,7 +166,13 @@ one beta-version compatibility window; new clients must not branch on it.
 | `idempotency_key_required` | 400 | A payment-request creation is missing a valid `Idempotency-Key`. |
 | `idempotency_key_conflict` | 409 | The key was already used by this user for a different request payload. |
 | `validation_failed` | 422 | Domain or financial input is invalid. |
+| `invalid_image` | 422 | Receipt image is invalid base64, exceeds 4 MiB, or is not JPEG/PNG/WebP. |
+| `unsupported_currency` | 422 | Extracted receipt or text specifies a non-MXN currency. |
+| `unsupported_settlement_receipt` | 422 | Input describes a bank transfer/SPEI settlement rather than a group expense. |
+| `unparseable_expense` | 422 | No valid MXN expense amount could be extracted from the input. |
+| `rate_limited` | 429 | Per-user request rate limit was exceeded. |
 | `internal_error` | 500 | An unexpected server failure occurred; details are logged only server-side. |
+| `assistant_unavailable` | 503 | The configured AI assistant provider failed or timed out. |
 | `service_unavailable` | 503 | A required service is temporarily unavailable. |
 
 Hidden and missing resources deliberately return the same status, code, and

@@ -756,6 +756,95 @@ class PendingMutation {
       );
 }
 
+class AssistantAmbiguity {
+  const AssistantAmbiguity({required this.code, required this.message});
+
+  final String code;
+  final String message;
+
+  factory AssistantAmbiguity.fromJson(Map<String, dynamic> json) =>
+      AssistantAmbiguity(
+        code: json['code'] as String? ?? 'ambiguity',
+        message: json['message'] as String? ?? '',
+      );
+}
+
+class AssistantExpenseDraft {
+  const AssistantExpenseDraft({
+    required this.provider,
+    required this.confidence,
+    required this.description,
+    required this.amountCents,
+    required this.payerId,
+    required this.payers,
+    required this.participantIds,
+    required this.splitMode,
+    this.shares = const [],
+    this.percentages = const [],
+    this.splitOverpayment = true,
+    this.previewSharesCents = const {},
+    this.ambiguities = const [],
+    this.unmatchedNames = const [],
+  });
+
+  final String provider;
+  final String confidence;
+  final String description;
+  final int amountCents;
+  final String payerId;
+  final List<ExpensePayer> payers;
+  final List<String> participantIds;
+  final String splitMode;
+  final List<ExpenseShare> shares;
+  final List<ExpensePercentage> percentages;
+  final bool splitOverpayment;
+  final Map<String, int> previewSharesCents;
+  final List<AssistantAmbiguity> ambiguities;
+  final List<String> unmatchedNames;
+
+  bool get isSimulated => provider == 'simulated';
+
+  factory AssistantExpenseDraft.fromJson(Map<String, dynamic> json) {
+    final draft = json['expense_draft'] as Map<String, dynamic>;
+    return AssistantExpenseDraft(
+      provider: json['provider'] as String? ?? 'simulated',
+      confidence: json['confidence'] as String? ?? 'medium',
+      description: draft['description'] as String? ?? '',
+      amountCents: draft['amount_cents'] as int,
+      payerId: draft['payer_id'] as String,
+      payers: ((draft['payers'] as List<dynamic>?) ?? const [])
+          .map((value) => ExpensePayer.fromJson(value as Map<String, dynamic>))
+          .toList(),
+      participantIds:
+          ((draft['participant_ids'] as List<dynamic>?) ?? const [])
+              .cast<String>(),
+      splitMode: draft['split_mode'] as String? ?? 'equal',
+      shares: ((draft['shares'] as List<dynamic>?) ?? const []).map((value) {
+        final item = value as Map<String, dynamic>;
+        return ExpenseShare(
+          memberId: item['member_id'] as String,
+          amountCents: item['amount_cents'] as int,
+        );
+      }).toList(),
+      percentages: ((draft['percentages'] as List<dynamic>?) ?? const [])
+          .map((value) =>
+              ExpensePercentage.fromJson(value as Map<String, dynamic>))
+          .toList(),
+      splitOverpayment: draft['split_overpayment'] as bool? ?? true,
+      previewSharesCents:
+          ((json['preview_shares_cents'] as Map<String, dynamic>?) ?? const {})
+              .map((key, value) => MapEntry(key, value as int)),
+      ambiguities: ((json['ambiguities'] as List<dynamic>?) ?? const [])
+          .map((value) =>
+              AssistantAmbiguity.fromJson(value as Map<String, dynamic>))
+          .toList(),
+      unmatchedNames:
+          ((json['unmatched_names'] as List<dynamic>?) ?? const [])
+              .cast<String>(),
+    );
+  }
+}
+
 String formatMoney(int cents) {
   final negative = cents < 0;
   final absolute = cents.abs();

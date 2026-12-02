@@ -30,6 +30,7 @@ func (app application) routes(allowedOrigins string) http.Handler {
 	mux.HandleFunc("DELETE /api/v1/groups/{groupID}/members/{memberID}", app.requireUser(app.removeMember))
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/unpaid", app.requireUser(app.unpaid))
 	mux.HandleFunc("GET /api/v1/status", app.requireUser(app.status))
+	mux.HandleFunc("POST /api/v1/assistant/expenses/parse", app.requireUser(app.parseExpenseDraft))
 	mux.HandleFunc("GET /api/v1/payment-providers", app.providers)
 	// The simulator is protected and validates its input against the ledger. It
 	// remains a portfolio/demo boundary; it does not move money or settle debt.

@@ -12,6 +12,7 @@ This application handles financial metadata even though it does not hold funds. 
 - Encrypted secrets supplied by the hosting platform, never the mobile app.
 - Database encryption at rest and encrypted backups.
 - Structured audit events without bank data, tokens, or secrets in logs.
+- AI assistant credentials (`GEMINI_API_KEY`) live only on the server and are sent via HTTP headers (`x-goog-api-key`), never query strings or mobile builds. Receipt images (JPEG/PNG/WebP, max 4 MiB) are verified by magic bytes and processed in memory without logging prompts, OCR text, or member names; per-user rate limits protect quota, and drafts require explicit human confirmation before calling idempotent ledger endpoints.
 - Dependency, static-analysis, and container scanning in CI.
 
 Scanner coverage, blocking thresholds, remediation deadlines, and exception

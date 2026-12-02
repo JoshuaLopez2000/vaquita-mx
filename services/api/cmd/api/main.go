@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/JoshuaLopez2000/vaquita-mx/services/api/internal/assistant"
 	"github.com/JoshuaLopez2000/vaquita-mx/services/api/internal/auth"
 	"github.com/JoshuaLopez2000/vaquita-mx/services/api/internal/database"
 	"github.com/JoshuaLopez2000/vaquita-mx/services/api/internal/groups"
@@ -16,11 +17,12 @@ import (
 )
 
 type application struct {
-	auth        *auth.Repository
-	payments    payments.Provider
-	requests    *payments.Repository
-	groups      *groups.Repository
-	intents     *idempotency.Repository
+	auth      *auth.Repository
+	payments  payments.Provider
+	requests  *payments.Repository
+	groups    *groups.Repository
+	intents   *idempotency.Repository
+	assistant *assistant.Service
 }
 
 const (
@@ -99,17 +101,23 @@ func main() {
 		idempotencyRetention = parsed
 	}
 	paymentProvider := payments.NewSimulatedProvider()
+	assistantService, err := configureAssistant()
+	if err != nil {
+		slog.Error("configure assistant provider", "error", err)
+		os.Exit(1)
+	}
 	reconciler := payments.NewReconciler(paymentProvider, paymentRepository)
 	jobContext, stopJobs := context.WithCancel(context.Background())
 	defer stopJobs()
 	go reconciler.Run(jobContext)
 	go idempotencyRepository.RunCleanup(jobContext, idempotencyRetention)
 	app := application{
-		auth:     authRepository,
-		payments: paymentProvider,
-		requests: paymentRepository,
-		groups:   repository,
-		intents:  idempotencyRepository,
+		auth:      authRepository,
+		payments:  paymentProvider,
+		requests:  paymentRepository,
+		groups:    repository,
+		intents:   idempotencyRepository,
+		assistant: assistantService,
 	}
 
 	server := &http.Server{
@@ -121,7 +129,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	slog.Info("api listening", "address", server.Addr, "payment_provider", app.payments.Name(), "schema_version", version)
+	slog.Info("api listening", "address", server.Addr, "payment_provider", app.payments.Name(), "assistant_provider", assistantService.ProviderName(), "schema_version", version)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("api stopped", "error", err)
 		os.Exit(1)

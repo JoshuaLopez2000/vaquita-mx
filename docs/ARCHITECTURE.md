@@ -16,6 +16,10 @@ Go API ---- PostgreSQL
   +-- PaymentProvider
         |-- SimulatedProvider (included)
         `-- CoDiProvider (requires registration and certification)
+  |
+  `-- AssistantAnalyzer
+        |-- SimulatedAnalyzer (deterministic default when GEMINI_API_KEY is unset)
+        `-- GeminiAnalyzer (Google Generative Language REST API, Structured Outputs)
 ```
 
 The mobile app stores offline groups, cached server-backed groups, and an
@@ -108,6 +112,7 @@ Recommended database rules:
 | `POST` | `/api/v1/groups/{id}/settlements/received` | Authenticated creditor confirmation of a full or partial received payment (optional `replaces_settlement_id`) |
 | `POST` | `/api/v1/groups/{id}/settlements/{settlementId}/reversals` | Record an immutable compensating reversal for a posted settlement |
 | `POST` | `/api/v1/offline-sync/groups` | Authenticated, opt-in merge of local groups and ledger history |
+| `POST` | `/api/v1/assistant/expenses/parse` | Parse free-text or receipt image into a non-authoritative centavo expense draft (no DB mutation); multi-expense narrations return one combined total with a warning, and multiple payers default the participants when nobody else is named |
 | `GET` | `/api/v1/payment-providers` | Active provider capabilities |
 | `GET` | `/api/v1/payment-requests` | Cursor-paginated caller-scoped payment requests (`status`, `orientation`/`role`, `group_id`, `limit`, `cursor`) |
 | `GET` | `/api/v1/payment-requests/{id}` | Hydrate a single caller-scoped payment request (returns `404` for hidden groups or third-party requests) |

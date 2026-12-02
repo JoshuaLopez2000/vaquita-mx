@@ -8,6 +8,9 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
       DATABASE_URL: postgres://vaquita:vaquita-local@postgres:5432/vaquita?sslmode=disable
       PAYMENT_PROVIDER: simulated
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     ports:
       - "8080:8080"
     depends_on:

@@ -120,6 +120,19 @@ class AppCubit extends Cubit<AppState> {
         description: description,
       );
 
+  Future<AssistantExpenseDraft> parseExpenseWithAssistant({
+    required String groupId,
+    String text = '',
+    List<int>? imageBytes,
+    String? imageMimeType,
+  }) =>
+      store.parseExpenseWithAssistant(
+        groupId: groupId,
+        text: text,
+        imageBytes: imageBytes,
+        imageMimeType: imageMimeType,
+      );
+
   Future<bool> addExpense({
     required String groupId,
     required String description,

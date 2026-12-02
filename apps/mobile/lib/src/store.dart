@@ -121,6 +121,54 @@ class DemoStore extends ChangeNotifier {
   bool canRequestPayment(ExpenseGroup group) =>
       group.visibility == 'shared' && canUseServerFeatures(group);
 
+  bool get canUseExpenseAssistant =>
+      _apiClient != null && isAuthenticated && _isOnline;
+
+  Future<AssistantExpenseDraft> parseExpenseWithAssistant({
+    required String groupId,
+    String text = '',
+    List<int>? imageBytes,
+    String? imageMimeType,
+  }) async {
+    final api = _apiClient;
+    if (api == null || !isAuthenticated) {
+      throw const ApiException(
+        code: 'authentication_required',
+        message: 'authentication required',
+      );
+    }
+    if (_offlineFirst && !_isOnline) {
+      throw const ApiException(
+        code: 'server_unavailable',
+        message: 'offline',
+      );
+    }
+    final group = groupById(groupId);
+    final serverBacked = isServerBacked(group);
+    final self = _selfMember(group);
+    final activeMembers = group.members.where((m) => m.active).toList();
+    return api.parseExpenseDraft(
+      groupId: group.id,
+      members: serverBacked
+          ? null
+          : [
+              for (final member in activeMembers)
+                {
+                  'id': member.id,
+                  'name': member.name,
+                  'is_self': self != null
+                      ? member.id == self.id
+                      : member.id == activeMembers.first.id,
+                },
+            ],
+      salarySplitAvailable:
+          group.salarySplitEnabled && group.salarySplitAvailable,
+      text: text,
+      imageBytes: imageBytes,
+      imageMimeType: imageMimeType,
+    );
+  }
+
   bool _isOwner(ExpenseGroup group) {
     final self = _selfMember(group);
     if (self == null) return false;
