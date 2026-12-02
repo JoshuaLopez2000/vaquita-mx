@@ -16,16 +16,23 @@ session token after registration or login as `Authorization: Bearer <token>`.
 | `POST` | `/groups/{groupID}/members` | Invite a member; owner only. |
 | `PATCH` | `/groups/{groupID}/members/{memberID}` | Edit owner-managed identity data or the authenticated member's own salary consent. |
 | `DELETE` | `/groups/{groupID}/members/{memberID}` | Remove a non-owner member; owner only. |
-| `POST` | `/groups/{groupID}/expenses` | Record an equal, salary-weighted, or exact-split expense, with one or more payers. |
-| `POST` | `/groups/{groupID}/settlements` | Record a manual settlement for the owner in a personal group. |
-| `POST` | `/groups/{groupID}/settlements/received` | Confirm a full or partial payment received by the authenticated creditor. |
+| `POST` | `/groups/{groupID}/expenses` | Record an equal, percentage, salary-weighted, or exact-split expense, with one or more payers and optional `replaces_expense_id`. |
+| `POST` | `/groups/{groupID}/expenses/{expenseID}/reversals` | Record an immutable compensating reversal for a posted expense. |
+| `POST` | `/groups/{groupID}/settlements` | Record a manual settlement for the owner in a personal group (optional `replaces_settlement_id`). |
+| `POST` | `/groups/{groupID}/settlements/received` | Confirm a full or partial payment received by the authenticated creditor (optional `replaces_settlement_id`). |
+| `POST` | `/groups/{groupID}/settlements/{settlementID}/reversals` | Record an immutable compensating reversal for a posted settlement. |
+| `POST` | `/offline-sync/groups` | Opt-in idempotent merge of local SQLite groups, expenses, settlements, and reversals. |
+| `GET` | `/contacts` | List the authenticated user's saved contacts. |
 | `POST` | `/contacts` | Save the authenticated user's contacts. |
+| `DELETE` | `/contacts/{contactID}` | Remove a saved contact. |
+| `POST` | `/contacts/matches` | Match normalized Mexican phone numbers (up to 500) against registered users. |
 | `GET` | `/groups/{groupID}/unpaid` | Load projected group balances. |
 | `GET` | `/status` | Load cross-group bilateral balances by contact. |
 | `POST` | `/assistant/expenses/parse` | Parse free text and/or an in-memory receipt image (JPEG/PNG/WebP, max 4 MiB) into a validated MXN centavo expense draft without mutating the database. |
 | `GET` | `/group-invitations` | List the authenticated user's pending invitations. |
 | `POST` | `/group-invitations/{groupID}/response` | Accept or decline the authenticated user's pending invitation. |
-| `POST` | `/payment-requests` | Create a durable **simulated** request for an exact share of an expense paid by the authenticated user. |
+| `GET` | `/payment-providers` | List active payment provider metadata (unauthenticated read-only). |
+| `POST` | `/payment-requests` | Create a durable **simulated** request matching a debtor's current bilateral balance with the authenticated creditor. |
 | `POST` | `/payment-requests/{requestID}/simulate` | Confirm a simulator event as the debtor; this is not a real transfer. |
 
 Assistant drafts summarize several independent expenses from one message into a
@@ -36,7 +43,7 @@ user confirms the expense.
 
 ## Idempotent commands
 
-The following commands accept an optional `Idempotency-Key` header containing
+The following commands accept an `Idempotency-Key` header containing
 1–128 bytes:
 
 | Command | Key requirement |
@@ -44,8 +51,10 @@ The following commands accept an optional `Idempotency-Key` header containing
 | `POST /groups` | Optional; same key and payload replays the original group result. |
 | `POST /groups/{groupID}/members` | Optional; same key and payload replays the original group result. |
 | `POST /groups/{groupID}/expenses` | Optional; same key and payload replays the original expense result. |
+| `POST /groups/{groupID}/expenses/{expenseID}/reversals` | Optional; same key and payload replays the original reversal result. |
 | `POST /groups/{groupID}/settlements` | Optional; same key and payload replays the original settlement result. |
 | `POST /groups/{groupID}/settlements/received` | Optional; same key and payload replays the original received-payment result. |
+| `POST /groups/{groupID}/settlements/{settlementID}/reversals` | Optional; same key and payload replays the original reversal result. |
 | `POST /group-invitations/{groupID}/response` | Optional; same key and payload replays the original response. |
 | `POST /contacts` | Optional; same key and payload replays the original saved-contact result. |
 | `POST /payment-requests` | Required; same key and payload replays the original payment-request result. |
@@ -84,6 +93,21 @@ participant must occur exactly once, and all shares must allocate every
 centavo of the entered expense total. The server rejects duplicate,
 missing, inactive, negative, under-allocated, and over-allocated shares.
 
+For `split_mode: "percentage"`, creation requires ordered `percentages`, each
+with `member_id` and positive integer `percentage_bps` (`1..10000`, where
+`100` = `1.00%`). Every participant must appear once and basis points must sum
+to `10000`. The server computes final centavo shares via largest-remainder
+allocation (breaking ties in `participant_ids` order) and persists both basis
+points and immutable centavo shares.
+
+`POST /groups/{groupID}/expenses/{expenseID}/reversals` and
+`POST /groups/{groupID}/settlements/{settlementID}/reversals` negate a posted
+record once without deleting it. Each takes `{ "reason": "..." }` (`1..500`
+characters) and returns `409 already_reversed` if the target record was already
+reversed. A subsequent replacement expense or settlement may link to the
+reversed entry in the same group via `replaces_expense_id` or
+`replaces_settlement_id`.
+
 `POST /groups/{groupID}/settlements` records an immutable settlement from the
 authenticated group owner (`from`) to another member (`to`) in a personal
 group. The body takes `member_id` to name the recipient and an optional
@@ -113,12 +137,14 @@ This is a manual ledger confirmation, not evidence that a bank transfer
 occurred.
 
 `POST /payment-requests` is intentionally not a real payment operation. It
-requires a valid session, shared-group access, an expense paid by that user, an active
-participant debtor, and the exact centavo share computed by the ledger. The
-returned deep link is a simulator artifact and does not settle a balance. It
-also requires an `Idempotency-Key` header (1–128 bytes). A retry with the
-same authenticated user, key, and payload returns the original request; a key
-reused with another payload returns `409 idempotency_key_conflict`.
+requires a valid session, shared-group access, a payload with `group_id`,
+`debtor_id`, positive `amount_cents`, `currency: "MXN"`, and `description`,
+and an amount matching the debtor's exact outstanding bilateral balance with
+the authenticated creditor. The returned deep link is a simulator artifact and
+does not settle a balance. It also requires an `Idempotency-Key` header (1–128
+bytes). A retry with the same authenticated user, key, and payload returns the
+original request; a key reused with another payload returns
+`409 idempotency_key_conflict`.
 
 The debtor confirms a demo through `POST /payment-requests/{requestID}/simulate`
 with `{ "provider_event_id": "opaque-demo-event" }`. A provider event ID is
@@ -164,7 +190,10 @@ one beta-version compatibility window; new clients must not branch on it.
 | `resource_not_found` | 404 | The resource is missing or intentionally hidden from this user. |
 | `email_already_registered` | 409 | Registration conflicts with an existing account. |
 | `idempotency_key_required` | 400 | A payment-request creation is missing a valid `Idempotency-Key`. |
+| `idempotency_key_invalid` | 400 | An optional `Idempotency-Key` exceeds the 1–128 byte limit. |
 | `idempotency_key_conflict` | 409 | The key was already used by this user for a different request payload. |
+| `already_reversed` | 409 | The expense or settlement already has a compensating reversal. |
+| `sync_conflict` | 409 | Offline sync payload conflicts with previously synchronized financial data. |
 | `validation_failed` | 422 | Domain or financial input is invalid. |
 | `invalid_image` | 422 | Receipt image is invalid base64, exceeds 4 MiB, or is not JPEG/PNG/WebP. |
 | `unsupported_currency` | 422 | Extracted receipt or text specifies a non-MXN currency. |

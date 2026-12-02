@@ -1,0 +1,25 @@
+Copyright (c) 2026 Joshua Lopez. All rights reserved.
+
+Source-Available Evaluation License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this repository and associated documentation files (the "Software") solely for
+personal, educational, technical review, and local non-commercial evaluation
+purposes, including cloning and running the Software locally to inspect its
+architecture and behavior.
+
+Without explicit prior written permission from the copyright holder, you may
+not:
+
+1. Use, host, operate, or offer the Software (or any substantial portion of it)
+   for any commercial purpose, paid service, or production deployment.
+2. Redistribute, sublicense, publish, or sell copies or modified versions of
+   the Software as a standalone or competing product.
+3. Remove or alter any copyright, attribution, or license notices.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

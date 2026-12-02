@@ -1,6 +1,6 @@
 # Vaquita MX Flutter client
 
-Flutter/Material 3 client for Vaquita MX. The current screen establishes the visual baseline and displays the configured API origin.
+Offline-first Flutter / Material 3 client for Vaquita MX targeting Android and web, featuring local SQLite persistence (`OfflineDatabase`), durable outbox replay with `Idempotency-Key` headers, bilingual ES/EN localization, and light/dark themes.
 
 ```bash
 flutter pub get

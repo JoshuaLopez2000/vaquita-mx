@@ -192,4 +192,7 @@ development). Each cycle:
 Pending requests untouched by matching provider state simply reschedule; only
 settlement-grade divergence reaches manual review.
 
-The development endpoints are intentionally unauthenticated to make the local vertical slice easy to exercise. Authentication is required before any non-local deployment exposes domain mutations.
+All domain endpoints under `/api/v1` enforce bearer-session authentication and
+group-role authorization, except session bootstrap (`/auth/register`,
+`/auth/login`, `/auth/refresh`) and read-only provider metadata
+(`GET /api/v1/payment-providers`), alongside `/healthz` for hosting probes.
