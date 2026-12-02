@@ -59,7 +59,16 @@ saved optimistically on-device and queued in a durable outbox that replays
 automatically with stable idempotency keys when connectivity returns. Pending
 offline expenses or settlements on a server-backed group must sync before they
 can be reversed. Payment
-requests require an active internet connection and are disabled offline.
+requests and AI expense draft parsing require an active internet connection and
+an authenticated session; both are explicitly disabled offline while manual
+expense entry remains available. An AI-generated draft never mutates the ledger
+automatically: it pre-populates the expense review form (highlighting semantic
+ambiguities such as excluded participants or unmatched names) and commits only
+after explicit user confirmation. When one message narrates several independent
+expenses, the draft keeps a single ledger entry with the combined total and
+flags that the concepts were combined so the user can record them separately if
+needed. When several members paid the full amount and no other participants are
+mentioned, the draft defaults participation to those payers.
 Permanent server rejections surface visibly so the user can retry or discard
 the failed entry. Once local sync is enabled, pending local-only group changes
 also retry when connectivity returns. The app uses SQLite on supported native

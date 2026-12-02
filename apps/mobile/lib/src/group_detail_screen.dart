@@ -34,11 +34,13 @@ class GroupDetailScreen extends StatefulWidget {
   const GroupDetailScreen({
     required this.store,
     required this.groupId,
+    this.pickReceiptImage,
     super.key,
   });
 
   final DemoStore store;
   final String groupId;
+  final ReceiptPickerCallback? pickReceiptImage;
 
   @override
   State<GroupDetailScreen> createState() => _GroupDetailScreenState();
@@ -64,12 +66,14 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     BuildContext context,
     ExpenseGroup group, {
     Expense? replacingExpense,
+    AssistantExpenseDraft? assistantDraft,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final input = await showAddExpenseSheet(
       context,
       group,
       initialExpense: replacingExpense,
+      assistantDraft: assistantDraft,
     );
     if (input == null || !context.mounted) return;
     final created = await context.read<AppCubit>().addExpense(
@@ -96,6 +100,36 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               : l10n.couldNotAddExpense,
         ),
       ),
+    );
+  }
+
+  Future<void> _openExpenseAssistant(
+    BuildContext context,
+    ExpenseGroup group,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!store.isAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.aiRequiresSignIn)),
+      );
+      return;
+    }
+    if (!store.isOnline) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.aiRequiresInternet)),
+      );
+      return;
+    }
+    final draft = await showExpenseAssistantSheet(
+      context,
+      group,
+      pickReceiptImage: widget.pickReceiptImage,
+    );
+    if (draft == null || !context.mounted) return;
+    await _addExpense(
+      context,
+      store.groupById(group.id),
+      assistantDraft: draft,
     );
   }
 
@@ -186,6 +220,12 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           appBar: AppBar(
             title: Text(group.name),
             actions: [
+              IconButton(
+                key: const Key('ai-expense-assistant-button'),
+                tooltip: l10n.aiAssistantButton,
+                onPressed: () => _openExpenseAssistant(context, group),
+                icon: const Icon(Icons.auto_awesome_rounded),
+              ),
               IconButton(
                 key: const Key('group-financial-statistics-button'),
                 tooltip: l10n.financialStatistics,

@@ -573,6 +573,32 @@ class ApiClient {
     if (response.statusCode != 204) _decode(response);
   }
 
+  Future<AssistantExpenseDraft> parseExpenseDraft({
+    String? groupId,
+    List<Map<String, dynamic>>? members,
+    bool salarySplitAvailable = false,
+    String text = '',
+    List<int>? imageBytes,
+    String? imageMimeType,
+  }) async {
+    final response = await _request(
+      'POST',
+      '/api/v1/assistant/expenses/parse',
+      timeout: const Duration(seconds: 30),
+      body: {
+        if (groupId != null && groupId.isNotEmpty) 'group_id': groupId,
+        if (members != null && members.isNotEmpty) 'members': members,
+        'salary_split_available': salarySplitAvailable,
+        if (text.trim().isNotEmpty) 'text': text.trim(),
+        if (imageBytes != null && imageBytes.isNotEmpty)
+          'image_base64': base64Encode(imageBytes),
+        if (imageMimeType != null && imageMimeType.isNotEmpty)
+          'image_mime_type': imageMimeType,
+      },
+    );
+    return AssistantExpenseDraft.fromJson(_decode(response));
+  }
+
   Map<String, dynamic> _decode(http.Response response) {
     late final Map<String, dynamic> decoded;
     try {
@@ -603,8 +629,15 @@ class ApiClient {
     Map<String, String>? headers,
     bool authenticated = true,
     bool retryAfterRefresh = true,
+    Duration timeout = const Duration(seconds: 8),
   }) async {
-    final response = await _send(method, path, body: body, headers: headers);
+    final response = await _send(
+      method,
+      path,
+      body: body,
+      headers: headers,
+      timeout: timeout,
+    );
     if (response.statusCode != 401 ||
         !authenticated ||
         _token == null ||
@@ -621,6 +654,7 @@ class ApiClient {
           headers: headers,
           authenticated: authenticated,
           retryAfterRefresh: false,
+          timeout: timeout,
         );
       }
     } else {
@@ -629,8 +663,13 @@ class ApiClient {
     return response;
   }
 
-  Future<http.Response> _send(String method, String path,
-      {Object? body, Map<String, String>? headers}) async {
+  Future<http.Response> _send(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
     final request = http.Request(method, Uri.parse('$_baseUrl$path'));
     request.headers.addAll({
       'Content-Type': 'application/json',
@@ -638,8 +677,7 @@ class ApiClient {
       ...?headers,
     });
     if (body != null) request.body = jsonEncode(body);
-    final streamed =
-        await _client.send(request).timeout(const Duration(seconds: 8));
+    final streamed = await _client.send(request).timeout(timeout);
     return http.Response.fromStream(streamed);
   }
 

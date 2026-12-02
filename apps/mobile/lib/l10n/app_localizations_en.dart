@@ -1146,4 +1146,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewRequest => 'View request';
+
+  @override
+  String get aiAssistantButton => 'AI assistant';
+
+  @override
+  String get aiAssistantTitle => 'Add with assistant';
+
+  @override
+  String get aiAssistantSubtitle =>
+      'Describe the expense or attach a receipt. You will review every centavo before saving.';
+
+  @override
+  String get aiAssistantInputLabel => 'Describe the expense';
+
+  @override
+  String get aiAssistantInputHint =>
+      'e.g. Yesterday I spent \$450 on tacos between 4 people, but Luis doesn\'t pay';
+
+  @override
+  String get aiAttachGallery => 'Gallery';
+
+  @override
+  String get aiAttachCamera => 'Camera';
+
+  @override
+  String get aiRemoveReceipt => 'Remove image';
+
+  @override
+  String get aiAnalyzeButton => 'Analyze draft';
+
+  @override
+  String get aiAnalyzingButton => 'Analyzing…';
+
+  @override
+  String get aiEmptyInputError =>
+      'Enter a description or attach a receipt photo.';
+
+  @override
+  String get aiRequiresSignIn =>
+      'Sign in to analyze expenses or receipts with AI. Manual entry remains available.';
+
+  @override
+  String get aiRequiresInternet =>
+      'The AI assistant requires an internet connection. You can still add expenses manually offline.';
+
+  @override
+  String get aiReviewTitle => 'Review suggested draft';
+
+  @override
+  String get aiReviewBanner =>
+      'Verify the amount, payer, and participants before confirming. Nothing is saved until you approve.';
+
+  @override
+  String get aiSimulatedBadge => 'Simulated demo extractor';
+
+  @override
+  String get aiConfirmSaveExpense => 'Confirm & save expense';
+
+  @override
+  String get aiSettlementReceiptError =>
+      'That image looks like a transfer or settlement receipt rather than a group expense. Record settlements from Balances.';
+
+  @override
+  String get aiUnsupportedCurrencyError =>
+      'Only Mexican peso (MXN) expenses are supported.';
+
+  @override
+  String get aiUnparseableExpenseError =>
+      'Could not identify a valid MXN amount. Specify the amount or attach a clearer photo.';
+
+  @override
+  String get aiRateLimitedError =>
+      'Too many assistant requests. Wait a moment and try again.';
+
+  @override
+  String get aiUnavailableError =>
+      'The assistant is temporarily unavailable. You can still enter the expense manually.';
+
+  @override
+  String get aiImageTooLargeError => 'The image exceeds the 4 MB limit.';
 }

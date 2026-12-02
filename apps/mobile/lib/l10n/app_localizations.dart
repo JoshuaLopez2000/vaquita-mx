@@ -2096,6 +2096,144 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ver solicitud'**
   String get viewRequest;
+
+  /// No description provided for @aiAssistantButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente IA'**
+  String get aiAssistantButton;
+
+  /// No description provided for @aiAssistantTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar con asistente'**
+  String get aiAssistantTitle;
+
+  /// No description provided for @aiAssistantSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe cómo fue el gasto o adjunta el ticket. Revisarás cada centavo antes de guardar.'**
+  String get aiAssistantSubtitle;
+
+  /// No description provided for @aiAssistantInputLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Describe el gasto'**
+  String get aiAssistantInputLabel;
+
+  /// No description provided for @aiAssistantInputHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Ayer gasté \$450 en tacos entre 4 personas, pero Luis no paga'**
+  String get aiAssistantInputHint;
+
+  /// No description provided for @aiAttachGallery.
+  ///
+  /// In es, this message translates to:
+  /// **'Galería'**
+  String get aiAttachGallery;
+
+  /// No description provided for @aiAttachCamera.
+  ///
+  /// In es, this message translates to:
+  /// **'Cámara'**
+  String get aiAttachCamera;
+
+  /// No description provided for @aiRemoveReceipt.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar imagen'**
+  String get aiRemoveReceipt;
+
+  /// No description provided for @aiAnalyzeButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Analizar borrador'**
+  String get aiAnalyzeButton;
+
+  /// No description provided for @aiAnalyzingButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Analizando…'**
+  String get aiAnalyzingButton;
+
+  /// No description provided for @aiEmptyInputError.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe una descripción o adjunta una foto del ticket.'**
+  String get aiEmptyInputError;
+
+  /// No description provided for @aiRequiresSignIn.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión para analizar gastos o tickets con IA. El registro manual sigue disponible.'**
+  String get aiRequiresSignIn;
+
+  /// No description provided for @aiRequiresInternet.
+  ///
+  /// In es, this message translates to:
+  /// **'El asistente con IA requiere conexión a internet. Puedes agregar el gasto manualmente sin conexión.'**
+  String get aiRequiresInternet;
+
+  /// No description provided for @aiReviewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar borrador sugerido'**
+  String get aiReviewTitle;
+
+  /// No description provided for @aiReviewBanner.
+  ///
+  /// In es, this message translates to:
+  /// **'Verifica el monto, pagador y participantes antes de confirmar. Ningún cambio se guarda hasta que lo apruebes.'**
+  String get aiReviewBanner;
+
+  /// No description provided for @aiSimulatedBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Extractor demo simulado'**
+  String get aiSimulatedBadge;
+
+  /// No description provided for @aiConfirmSaveExpense.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar y guardar gasto'**
+  String get aiConfirmSaveExpense;
+
+  /// No description provided for @aiSettlementReceiptError.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese comprobante parece una transferencia o liquidación, no un gasto grupal. Regístralo desde Saldos.'**
+  String get aiSettlementReceiptError;
+
+  /// No description provided for @aiUnsupportedCurrencyError.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se admiten gastos en pesos mexicanos (MXN).'**
+  String get aiUnsupportedCurrencyError;
+
+  /// No description provided for @aiUnparseableExpenseError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo identificar un monto válido en MXN. Detalla el monto o adjunta una foto más clara.'**
+  String get aiUnparseableExpenseError;
+
+  /// No description provided for @aiRateLimitedError.
+  ///
+  /// In es, this message translates to:
+  /// **'Demasiadas solicitudes seguidas al asistente. Espera un momento e inténtalo de nuevo.'**
+  String get aiRateLimitedError;
+
+  /// No description provided for @aiUnavailableError.
+  ///
+  /// In es, this message translates to:
+  /// **'El asistente no está disponible en este momento. Puedes capturar el gasto manualmente.'**
+  String get aiUnavailableError;
+
+  /// No description provided for @aiImageTooLargeError.
+  ///
+  /// In es, this message translates to:
+  /// **'La imagen supera el límite de 4 MB.'**
+  String get aiImageTooLargeError;
 }
 
 class _AppLocalizationsDelegate

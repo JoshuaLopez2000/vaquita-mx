@@ -1,10 +1,15 @@
 part of '../sheets.dart';
 
 class _AddExpenseSheet extends StatefulWidget {
-  const _AddExpenseSheet({required this.group, this.initialExpense});
+  const _AddExpenseSheet({
+    required this.group,
+    this.initialExpense,
+    this.assistantDraft,
+  });
 
   final ExpenseGroup group;
   final Expense? initialExpense;
+  final AssistantExpenseDraft? assistantDraft;
 
   @override
   State<_AddExpenseSheet> createState() => _AddExpenseSheetState();
@@ -41,6 +46,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       for (final member in widget.group.members)
         if (member.active) member.id,
     };
+    final draft = widget.assistantDraft;
+    if (draft != null) {
+      _applyAssistantDraft(draft, activeIds);
+      return;
+    }
     final initial = widget.initialExpense;
     if (initial == null) {
       _payerIds = {widget.group.members.first.id};
@@ -115,6 +125,83 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         }
       }
       _percentagesEdited = initial.percentages.isNotEmpty;
+    }
+  }
+
+  void _applyAssistantDraft(
+    AssistantExpenseDraft draft,
+    Set<String> activeIds,
+  ) {
+    _descriptionController.text = draft.description;
+    _amountController.text = _formatCentavos(draft.amountCents);
+    final draftPayers = draft.payers.isEmpty
+        ? [
+            ExpensePayer(
+              memberId: draft.payerId,
+              amountCents: draft.amountCents,
+            ),
+          ]
+        : draft.payers;
+    _payerIds = {
+      for (final payer in draftPayers)
+        if (activeIds.contains(payer.memberId)) payer.memberId,
+    };
+    if (_payerIds.isEmpty) {
+      _payerIds = {
+        activeIds.isNotEmpty ? activeIds.first : widget.group.members.first.id,
+      };
+    }
+    final singleExactPayer = draftPayers.length == 1 &&
+        draftPayers.first.amountCents == draft.amountCents &&
+        _payerIds.length == 1 &&
+        _payerIds.contains(draftPayers.first.memberId);
+    if (singleExactPayer) {
+      if (!draft.splitOverpayment) {
+        _payerAmountControllers[draftPayers.first.memberId]?.text =
+            _formatCentavos(draft.amountCents);
+      }
+      _payerAmountsEdited = false;
+    } else {
+      for (final payer in draftPayers) {
+        final controller = _payerAmountControllers[payer.memberId];
+        if (controller != null) {
+          controller.text = _formatCentavos(payer.amountCents);
+        }
+      }
+      _payerAmountsEdited = true;
+    }
+    _participantIds = {
+      for (final id in draft.participantIds)
+        if (activeIds.contains(id)) id,
+    };
+    if (_participantIds.isEmpty) {
+      _participantIds = activeIds.isNotEmpty
+          ? Set<String>.from(activeIds)
+          : widget.group.members.map((member) => member.id).toSet();
+    }
+    _splitMode = draft.splitMode == 'salary' &&
+            (!widget.group.salarySplitEnabled ||
+                !widget.group.salarySplitAvailable)
+        ? 'equal'
+        : draft.splitMode;
+    _splitOverpayment = draft.splitOverpayment;
+    if (_splitMode == 'exact') {
+      for (final share in draft.shares) {
+        final controller = _shareAmountControllers[share.memberId];
+        if (controller != null) {
+          controller.text = _formatCentavos(share.amountCents);
+        }
+      }
+      _exactSharesEdited = draft.shares.isNotEmpty;
+    } else if (_splitMode == 'percentage') {
+      for (final item in draft.percentages) {
+        final controller = _percentageControllers[item.memberId];
+        if (controller != null) {
+          controller.text =
+              ExpenseAllocation.formatPercentageBps(item.percentageBps);
+        }
+      }
+      _percentagesEdited = draft.percentages.isNotEmpty;
     }
   }
 
@@ -368,13 +455,40 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     );
   }
 
+  Map<String, int>? _equalPreviewShares() {
+    final amountCents = _parseAmount();
+    final ordered = _orderedParticipants;
+    if (amountCents == null || ordered.isEmpty) return null;
+    final payers = _draftPayers();
+    final paidAmount = payers == null
+        ? amountCents
+        : ExpenseAllocation.total(
+              expenseTotalCents: amountCents,
+              payers: payers,
+            ) ??
+            amountCents;
+    final totalToSplit = _splitOverpayment ? paidAmount : amountCents;
+    final shares = ExpenseAllocation.equalShares(
+      allocationTotalCents: totalToSplit,
+      participantCount: ordered.length,
+    );
+    return {
+      for (var index = 0; index < ordered.length; index++)
+        ordered[index].id: shares[index],
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final assistantDraft = widget.assistantDraft;
     final percentagePreview =
         _splitMode == 'percentage' ? _percentagePreviewShares() : null;
+    final equalPreview = assistantDraft != null && _splitMode == 'equal'
+        ? _equalPreviewShares()
+        : null;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -390,14 +504,89 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           children: [
             const _SheetHandle(),
             Text(
-              l10n.addAnExpense,
+              assistantDraft != null ? l10n.aiReviewTitle : l10n.addAnExpense,
               style: theme.textTheme.headlineSmall,
             ),
+            if (assistantDraft != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                key: const Key('assistant-review-banner'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (assistantDraft.isSimulated) ...[
+                      Container(
+                        key: const Key('assistant-simulated-badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          l10n.aiSimulatedBadge,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSecondaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(
+                      l10n.aiReviewBanner,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final ambiguity in assistantDraft.ambiguities) ...[
+                const SizedBox(height: 8),
+                Container(
+                  key: Key('assistant-ambiguity-${ambiguity.code}'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.tertiaryContainer.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: colors.onTertiaryContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          ambiguity.message,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onTertiaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: 18),
             TextFormField(
               key: const Key('expense-description-field'),
               controller: _descriptionController,
-              autofocus: true,
+              autofocus: assistantDraft == null,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: l10n.expenseDescription,
@@ -426,7 +615,8 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 }
                 if (_splitMode == 'exact' && !_exactSharesEdited) {
                   setState(_populateExactShares);
-                } else if (_splitMode == 'percentage') {
+                } else if (_splitMode == 'percentage' ||
+                    assistantDraft != null) {
                   setState(() {});
                 }
               },
@@ -571,6 +761,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                   children: [
                     Expanded(
                       child: CheckboxListTile(
+                        key: Key('expense-participant-checkbox-${member.id}'),
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         value: _participantIds.contains(member.id),
@@ -585,7 +776,15 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                                   'expense-percentage-preview-${member.id}',
                                 ),
                               )
-                            : null,
+                            : equalPreview != null &&
+                                    _participantIds.contains(member.id)
+                                ? Text(
+                                    formatMoney(equalPreview[member.id]!),
+                                    key: Key(
+                                      'expense-equal-preview-${member.id}',
+                                    ),
+                                  )
+                                : null,
                         controlAffinity: ListTileControlAffinity.leading,
                         onChanged:
                             _splitMode == 'salary' && !member.salarySharing
@@ -718,7 +917,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               key: const Key('add-expense-submit'),
               onPressed: _submit,
               icon: const Icon(Icons.check_rounded),
-              label: Text(l10n.saveExpense),
+              label: Text(
+                assistantDraft != null
+                    ? l10n.aiConfirmSaveExpense
+                    : l10n.saveExpense,
+              ),
             ),
           ],
         ),

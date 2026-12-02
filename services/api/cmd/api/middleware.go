@@ -44,8 +44,12 @@ func cors(next http.Handler, allowedOrigins string) http.Handler {
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, destination any) bool {
+	return decodeJSONLimit(w, r, destination, 1<<20)
+}
+
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, destination any, maxBytes int64) bool {
 	defer r.Body.Close()
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBytes))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(destination); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid_json", "invalid JSON body", map[string]string{"body": "invalid"})
